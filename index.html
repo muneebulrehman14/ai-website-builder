@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Website Builder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">WB</div>
+                <h1>AI Website Builder</h1>
+            </div>
+            <div class="header-controls">
+                <button id="theme-toggle" class="btn-theme" title="Toggle Light/Dark Mode">
+                    <span class="icon-sun">☀️</span>
+                    <span class="icon-moon">🌙</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <section class="input-panel">
+                <div class="panel-header">
+                    <h2>Describe Your Website</h2>
+                    <p>Enter a natural language description. The AI will generate a complete, functional website.</p>
+                </div>
+                <div class="input-container">
+                    <textarea id="prompt-input" placeholder="e.g., I need a modern photography portfolio for John's Wedding Photography with a dark theme, gallery section, and contact form. I offer wedding photography, engagement shoots, and album design." rows="6"></textarea>
+                    <div class="generate-row">
+                        <div class="mode-toggle">
+                            <button id="mode-rf" class="mode-btn" onclick="setMode('rf')" title="Instant template-based">⚡ Fast</button>
+                            <button id="mode-llm" class="mode-btn active" onclick="setMode('llm')" title="LLM plan + custom CSS (~40s)">🎨 Smart</button>
+                        </div>
+                        <button id="btn-generate" class="btn-primary">
+                            <span class="btn-text">Generate Website</span>
+                            <div class="btn-loader hidden"></div>
+                        </button>
+                    </div>
+                </div>
+                <div class="examples-container">
+                    <h3>Try these examples:</h3>
+                    <div class="example-cards">
+                        <div class="example-card" onclick="useExample(1)">
+                            <h4>📸 Photography Portfolio</h4>
+                            <p>I need a modern photography portfolio with a dark theme, gallery, and contact form...</p>
+                        </div>
+                        <div class="example-card" onclick="useExample(2)">
+                            <h4>💼 Consulting Firm</h4>
+                            <p>Create a professional business website for my consulting firm with services, about, team...</p>
+                        </div>
+                        <div class="example-card" onclick="useExample(3)">
+                            <h4>🍳 Food Blog</h4>
+                            <p>I want a food blog with recipe posts, categories, and a newsletter signup form...</p>
+                        </div>
+                        <div class="example-card" onclick="useExample(4)">
+                            <h4>💎 Jewelry Store</h4>
+                            <p>Build an e-commerce store for handmade jewelry with cart, checkout, and reviews...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="output-panel">
+                <div id="output-welcome" class="panel-placeholder">
+                    <div class="placeholder-icon">🔮</div>
+                    <h3>Waiting for Input</h3>
+                    <p>Describe your website on the left, and the AI will build it here.</p>
+                </div>
+
+                <div id="output-results" class="results-container hidden">
+                    <div class="results-header">
+                        <div class="tab-container">
+                            <button id="tab-btn-blueprint" class="tab-btn active" onclick="switchTab('blueprint')">Blueprint</button>
+                            <button id="tab-btn-preview" class="tab-btn" onclick="switchTab('preview')">Live Preview</button>
+                            <button id="tab-btn-json" class="tab-btn" onclick="switchTab('json')">JSON</button>
+                        </div>
+                        <div class="header-actions">
+                            <button id="btn-customize-toggle" class="btn-outline-sm" onclick="toggleCustomize()">✏️ Customize</button>
+                            <button id="btn-export" class="btn-primary" style="padding:0.5rem 1rem;font-size:0.85rem">📥 Export ZIP</button>
+                        </div>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-meta">Business Name</div>
+                            <h3 id="result-business" style="font-size:1.1rem">-</h3>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-meta">Website Type</div>
+                            <h3 id="result-type">-</h3>
+                            <div class="confidence-bar-container">
+                                <div id="type-confidence-bar" class="confidence-fill" style="width:0%"></div>
+                            </div>
+                            <span id="result-type-confidence" class="confidence-label">-</span>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-meta">Style</div>
+                            <h3 id="result-style">-</h3>
+                            <div class="style-palette" id="style-palette-preview">
+                                <div class="color-swatch sw-primary"></div>
+                                <div class="color-swatch sw-secondary"></div>
+                                <div class="color-swatch sw-bg"></div>
+                            </div>
+                            <span id="result-style-confidence" class="confidence-label">-</span>
+                        </div>
+                        <div class="metric-card full-width">
+                            <div class="metric-meta">Features Detected</div>
+                            <div class="features-badges" id="result-features"></div>
+                        </div>
+                    </div>
+
+                    <div id="tab-content-blueprint" class="tab-pane active">
+                        <div class="wireframe-container" id="wireframe-preview"></div>
+                    </div>
+
+                    <div id="tab-content-preview" class="tab-pane">
+                        <div class="preview-toolbar">
+                            <span class="preview-info">⬡ Live preview of your generated website</span>
+                            <button class="btn-outline-sm" onclick="refreshPreview()">⟳ Refresh</button>
+                        </div>
+                        <div class="preview-frame-container">
+                            <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin" title="Website Preview"></iframe>
+                            <div id="preview-loading" class="preview-loading hidden">Generating website (this may take a few minutes on first load)...</div>
+                        </div>
+                    </div>
+
+                    <div id="tab-content-json" class="tab-pane">
+                        <pre><code id="json-output"></code></pre>
+                    </div>
+
+                    <div id="customize-panel" class="customize-panel hidden">
+                        <h3 style="margin-bottom:1rem">✏️ Customize Your Website</h3>
+                        <div class="customize-grid">
+                            <div class="customize-field">
+                                <label>Business Name</label>
+                                <input type="text" id="edit-business" class="edit-input">
+                            </div>
+                            <div class="customize-field">
+                                <label>Tagline</label>
+                                <input type="text" id="edit-tagline" class="edit-input">
+                            </div>
+                            <div class="customize-field">
+                                <label>Style / Theme</label>
+                                <select id="edit-style" class="edit-input">
+                                    <option value="dark">Dark</option>
+                                    <option value="light">Light</option>
+                                    <option value="vibrant">Vibrant</option>
+                                    <option value="minimalist">Minimalist</option>
+                                    <option value="professional">Professional</option>
+                                    <option value="modern">Modern</option>
+                                </select>
+                            </div>
+                            <div class="customize-field full-width">
+                                <label>Services (one per line)</label>
+                                <textarea id="edit-services" class="edit-input" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="customize-actions">
+                            <button id="btn-apply-customize" class="btn-primary" onclick="applyCustomizations()">Apply & Preview</button>
+                            <button id="btn-download-custom" class="btn-outline-sm" onclick="downloadCustomized()">⬇ Download Customized</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
